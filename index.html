@@ -96,8 +96,12 @@ button:disabled{opacity:.5;cursor:default}
 <main>
 <div class="chips" id="pers" role="group" aria-label="Periodo" hidden></div>
 <div class="chips" id="cats" style="margin-top:-8px" role="group" aria-label="Gruppo" hidden></div>
-<section id="dati" hidden><h2>Copia di sicurezza</h2><p>La copia contiene ciò che hai scelto, letto e annotato. Serve anche a portare i tuoi dati da una versione dell'app all'altra.</p>
-<div class="acts"><button class="act go" id="bk" disabled>Esporta copia</button><button class="act" id="imp" disabled>Importa copia</button><input type="file" id="impf" accept=".json,application/json" hidden></div><p id="impm" role="status"></p><div id="locale"></div></section>
+<section id="dati" hidden><p id="quanti" style="font-size:20px;font-weight:600"></p>
+<h2 style="margin-top:0">Segna come letti da un elenco</h2><p>Incolla DOI o titoli, uno per riga. Gli articoli trovati diventano verdi ed entrano nel tuo archivio.</p>
+<label for="el" class="hint">Elenco</label><textarea id="el" placeholder="10.1111/vru.13074" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+<div class="acts"><button class="act go" id="elb" disabled>Segna come letti</button></div><p id="elm" role="status" style="white-space:pre-line"></p>
+<h2>Copia di sicurezza</h2><p>La copia contiene ciò che hai scelto, letto e annotato. Serve anche a portare i tuoi dati da una versione dell'app all'altra.</p>
+<div class="acts"><button class="act go" id="bk" disabled>Esporta copia</button><button class="act" id="imp" disabled>Importa copia</button><input type="file" id="impf" hidden></div><p id="impm" role="status"></p><div id="locale"></div></section>
 <div id="corpo"><section id="grid" aria-label="Articoli per journal e anno"></section>
 <div class="tools">
 <div class="q"><label for="q">Cerca</label><input id="q" type="search" placeholder="Titolo, autore, nota, DOI" autocomplete="off"></div>
@@ -156,7 +160,7 @@ function pass(a){const e=stato(a);
  if(S.q){const h=(a.t+' '+a.a+' '+a.j+' '+a.doi+' '+a.y+' '+e.n).toLowerCase();if(!S.q.toLowerCase().split(/\s+/).every(w=>h.includes(w)))return false}
  return true}
 
-function sums(){const L=all(),x=L.filter(a=>stato(a).x);$('sum').textContent=(x.length?x.filter(a=>stato(a).l).length+' letti su '+x.length+' scelti · ':'')+L.filter(a=>stato(a).l).length+' letti in tutto'}
+function sums(){const L=all(),x=L.filter(a=>stato(a).x);$('sum').textContent=(x.length?x.filter(a=>stato(a).l).length+' letti su '+x.length+' scelti · ':'')+L.filter(a=>stato(a).l).length+' letti in tutto';$('quanti').textContent='Su questo dispositivo: '+L.filter(a=>stato(a).l).length+' letti, '+L.filter(a=>stato(a).g).length+' in archivio.'}
 function drawCats(){$('cats').hidden=$('pers').hidden=S.tab!=='lista';
  $('pers').innerHTML=[...Object.entries(PER),['','Tutti i periodi']].map(([k,v])=>`<button class="chip" data-per="${k}" aria-pressed="${S.per===k}">${v}</button>`).join('');
  const n=c=>all().filter(a=>inPer(a)&&(!c||cat(a)===c)).length;
@@ -218,7 +222,7 @@ async function flush(id){if(busy[id]||!pend[id]||!db)return;const p=pend[id],a=a
   if(pend[id]){clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),300)}else if(!Object.keys(pend).length)sync('Tutto salvato')}
  catch(e){busy[id]=false;const keep=pend[id]?.n;delete pend[id];if(keep!=null&&keep!==(saved[id]?.n||''))pend[id]={n:keep};patch(id);sums();sync('Non salvato');toast(e.code==='quota_exceeded'?'Spazio esaurito: elimina qualche nota.':'Modifica non salvata. Controlla la connessione e riprova.')}}
 
-function enable(v){if(ready===v)return;ready=v;for(const i of['add','bk','imp','pickall'])$(i).disabled=!v;document.querySelectorAll('#list [data-do],#list textarea').forEach(e=>e.disabled=!v)}
+function enable(v){if(ready===v)return;ready=v;for(const i of['add','bk','imp','pickall','elb'])$(i).disabled=!v;document.querySelectorAll('#list [data-do],#list textarea').forEach(e=>e.disabled=!v)}
 async function connect(){const slow=setTimeout(()=>{if(!ready)sync('I tuoi dati non rispondono ancora: puoi consultare, non salvare.')},10000);
  try{db=await claude.use('db')}catch{}
  if(!db){clearTimeout(slow);sync('Salvataggio non disponibile qui: apri la pagina con il tuo account Claude.');return}
@@ -284,13 +288,25 @@ $('bk').onclick=async()=>{const o={v:1,data:new Date().toISOString(),stato:{},ag
   if(a.mine||a.m&&!a.c)o.aggiunti[a.id]={t:a.t,j:a.j,y:a.y,a:a.a||'',doi:a.doi||'',sp:(a.sp||[])[0]||'',md:(a.md||[])[0]||''}}
  if(!dl)return toast('Esportazione non disponibile qui.');
  try{await salva('articoli-copia.json',JSON.stringify(o))}catch{toast('Esportazione annullata.')}};
+// Una riga: DOI, titolo, oppure "DOI | titolo | journal | anno | autori" per gli articoli fuori elenco
+$('elb').onclick=async()=>{const M=m=>$('elm').textContent=m,nn=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,''),righe=$('el').value.split(/\n/).map(s=>s.trim()).filter(Boolean);
+ if(!righe.length)return M('Incolla prima almeno un DOI o un titolo.');
+ $('elb').disabled=true;const L=all(),D=new Map(L.filter(a=>a.doi).map(a=>[a.doi.toLowerCase(),a])),N=new Map(L.map(a=>[nn(a.t),a])),no=[];let n=0,gia=0,nuovi=0;
+ try{for(const r of righe){const c=r.split('|').map(s=>s.trim()),d=(r.match(/10\.\d{4,}\/[^\s|"<>]+/)?.[0]||'').replace(/[.,;)]+$/,'').toLowerCase(),tt=c[1]||c[0];let a=D.get(d)||N.get(nn(tt))||(d&&D.get(d.replace(/\)$/,'')));
+   if(!a&&c.length>=4&&+c[3]){const id=(d||c[1]).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,150);await db.doc('aggiunti/'+id).set({t:c[1],j:c[2],y:+c[3],a:c[4]||'',doi:d,sp:'',md:''});a={id};nuovi++}
+   if(!a){no.push(r);continue}
+   const e={...BASE,...(a.t?stato(a):{})};if(e.l&&e.g){gia++;continue}
+   const v={...e,l:true,g:true};await db.doc('stato/'+a.id).set(v);saved[a.id]=v;n++;if(n%10===0)M('Segno: '+n+'…')}
+  draw();M(n+' articoli segnati come letti'+(gia?', '+gia+' lo erano già':'')+'.'+(no.length?'\nNon trovati ('+no.length+'):\n'+no.slice(0,20).join('\n'):''));$('el').value=no.join('\n')}
+ catch{draw();M('Interrotto dopo '+n+' articoli. Tocca di nuovo il tasto: riprende da dove era arrivato.')}
+ $('elb').disabled=false};
 $('imp').onclick=()=>$('impf').click();
 $('impf').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;let o;const M=m=>$('impm').textContent=m;
  try{o=JSON.parse(await f.text());if(o?.v!==1||!o.stato||typeof o.stato!=='object')throw 0}catch{M('Questo file non è una copia dell\'app. Scegli il file esportato da Dati.');return}
  const okId=i=>/^[\w-]{1,200}$/.test(i),B=new Set(base.map(a=>a.id)),J=[];
  for(const[i,x]of Object.entries(o.aggiunti||{}))if(okId(i)&&!B.has(i)&&x&&x.t)J.push(['aggiunti/'+i,Object.fromEntries(['t','j','y','a','doi','sp','md'].map(k=>[k,k==='y'?+x.y||0:String(x[k]??'').slice(0,400)]))]);
  for(const[i,x]of Object.entries(o.stato))if(okId(i)&&x)J.push(['stato/'+i,{l:!!x.l,g:!!x.g,p:!!x.p,x:!!x.x,s:x.s==='si'||x.s==='no'?x.s:'',n:String(x.n??'').slice(0,20000)}]);
- let n=0;try{for(const[p,v]of J){await db.doc(p).set(v);if(++n%20===0)M('Importo: '+n+' di '+J.length)}M('Copia importata: '+J.length+' voci.')}catch{M('Importazione interrotta dopo '+n+' voci su '+J.length+'. Ripetila: non crea doppioni.')}});
+ let n=0;try{for(const[p,v]of J){await db.doc(p).set(v);if(++n%20===0)M('Importo: '+n+' di '+J.length)}draw();M('Copia importata: '+J.length+' voci.')}catch{M('Importazione interrotta dopo '+n+' voci su '+J.length+'. Ripetila: non crea doppioni.')}});
 
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({S:{...S},q:$('q').value,pend:JSON.parse(JSON.stringify(pend)),form:$('form').hidden?null:{edit,v:Object.fromEntries(Object.values(FF).map(i=>[i,$(i).value]))}}));

@@ -37,7 +37,7 @@ window.LOCALE={abs:async a=>{const t=await tx('abs','readonly',s=>s.get(a.id));i
   const conta=async()=>{const h=await tutti('abs'),n=base.filter(a=>h.has(a.id)).length;m.textContent=n+' abstract di '+base.length+' già controllati e salvati su questo dispositivo.';b.hidden=n>=base.length;return h};conta();
   b.onclick=async()=>{b.disabled=true;try{const h=await conta(),L=base.filter(a=>!h.has(a.id));for(let i=0;i<L.length;i+=150){m.textContent='Scarico: '+i+' di '+L.length;await salvaAbs(await scarica(L.slice(i,i+150),4));await new Promise(r=>setTimeout(r,1000))}await conta()}catch{m.textContent='Scaricamento interrotto. Controlla la connessione e riprova: riparte da dove era arrivato.'}b.disabled=false}}};
 // Aggiornamenti: l'iPad riprende l'app dalla memoria senza ricaricarla, quindi si controlla a ogni ritorno
-const VERS='31/12/2026 16:06',FILE=['./','index.html','locale.js','articoli.json','manifest.webmanifest','archivo.woff2','icona-180.png','icona-512.png','versione.json'];
+const VERS='31/12/2026 16:11',FILE=['./','index.html','locale.js','articoli.json','manifest.webmanifest','archivo.woff2','icona-180.png','icona-512.png','versione.json'];
 const online=async()=>{const r=await fetch('versione.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return(await r.json()).v};
 async function aggiorna(){const R=await Promise.all(FILE.map(async f=>{const r=await fetch(f,{cache:'reload'});if(!r.ok)throw 0;return[f,r]}));
  for(const n of await caches.keys())if(n.startsWith('articoli-')){const c=await caches.open(n);for(const[f,r]of R)await c.put(new URL(f,location.href).href,r.clone())}
