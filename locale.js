@@ -31,9 +31,22 @@ async function scarica(L,volte=1){const out={},P=L.filter(a=>a.pm);
  L.forEach(a=>out[a.id]??='');return out}
 const salvaAbs=async o=>tx('abs','readwrite',s=>{for(const[k,v]of Object.entries(o))s.put(v,k)});
 window.LOCALE={abs:async a=>{const t=await tx('abs','readonly',s=>s.get(a.id));if(t!==undefined)return t;const o=await scarica([a]);await salvaAbs(o);return o[a.id]},
- pannello:(el,base)=>{el.innerHTML='<h2>Uso senza internet</h2><p>L\'app e i tuoi dati funzionano già offline. Scarica anche gli abstract per leggerli senza connessione (circa 3 MB).</p><div class="acts"><button class="act go" id="scab">Scarica tutti gli abstract</button></div><p id="scam" role="status"></p>';
+ pannello:(el,base)=>{el.innerHTML='<h2>Versione</h2><p id="vers"></p><div class="acts"><button class="act" id="agg">Cerca aggiornamenti</button></div><h2>Uso senza internet</h2><p>L\'app e i tuoi dati funzionano già offline. Scarica anche gli abstract per leggerli senza connessione (circa 3 MB).</p><div class="acts"><button class="act go" id="scab">Scarica tutti gli abstract</button></div><p id="scam" role="status"></p>';
+  el.querySelector('#vers').textContent='Versione in uso: '+VERS+'.';el.querySelector('#agg').onclick=async e=>{const g=e.currentTarget,v=el.querySelector('#vers');g.disabled=true;v.textContent='Controllo…';try{const n=await online();if(n===VERS)v.textContent='Hai la versione più recente ('+VERS+').';else{v.textContent='Aggiorno alla versione '+n+'…';await aggiorna()}}catch{v.textContent='Controllo non riuscito. Serve internet: riprova tra poco.'}g.disabled=false};
   const b=el.querySelector('#scab'),m=el.querySelector('#scam');
   const conta=async()=>{const h=await tutti('abs'),n=base.filter(a=>h.has(a.id)).length;m.textContent=n+' abstract di '+base.length+' già controllati e salvati su questo dispositivo.';b.hidden=n>=base.length;return h};conta();
   b.onclick=async()=>{b.disabled=true;try{const h=await conta(),L=base.filter(a=>!h.has(a.id));for(let i=0;i<L.length;i+=150){m.textContent='Scarico: '+i+' di '+L.length;await salvaAbs(await scarica(L.slice(i,i+150),4));await new Promise(r=>setTimeout(r,1000))}await conta()}catch{m.textContent='Scaricamento interrotto. Controlla la connessione e riprova: riparte da dove era arrivato.'}b.disabled=false}}};
+// Aggiornamenti: l'iPad riprende l'app dalla memoria senza ricaricarla, quindi si controlla a ogni ritorno
+const VERS='31/12/2026 16:06',FILE=['./','index.html','locale.js','articoli.json','manifest.webmanifest','archivo.woff2','icona-180.png','icona-512.png','versione.json'];
+const online=async()=>{const r=await fetch('versione.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return(await r.json()).v};
+async function aggiorna(){const R=await Promise.all(FILE.map(async f=>{const r=await fetch(f,{cache:'reload'});if(!r.ok)throw 0;return[f,r]}));
+ for(const n of await caches.keys())if(n.startsWith('articoli-')){const c=await caches.open(n);for(const[f,r]of R)await c.put(new URL(f,location.href).href,r.clone())}
+ location.reload()}
+let ultimo=0;async function controlla(){if(document.hidden||Date.now()-ultimo<60000)return;ultimo=Date.now();let n;try{n=await online()}catch{return}
+ if(n===VERS||document.getElementById('nuova'))return;const d=document.createElement('div');d.id='nuova';d.setAttribute('role','status');
+ d.style.cssText='background:var(--ok);color:var(--onok);padding:8px 16px;display:flex;gap:12px;align-items:center;justify-content:center;font-weight:600';
+ d.innerHTML='<span>È pronta una versione nuova dell\'app.</span><button class="act" style="color:var(--ink)">Aggiorna</button>';
+ d.lastChild.onclick=async e=>{const g=e.currentTarget;g.disabled=true;g.textContent='Aggiorno…';try{await aggiorna()}catch{g.disabled=false;g.textContent='Riprova'}};document.body.prepend(d)}
+addEventListener('visibilitychange',controlla);addEventListener('pageshow',controlla);addEventListener('load',controlla);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
