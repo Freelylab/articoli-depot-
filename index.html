@@ -37,6 +37,7 @@ h2{font-size:20px;margin:0 0 8px}
 #grid .name button{border:0;background:none;text-align:left;padding:0;min-height:40px;width:100%;line-height:1.2}
 #grid td{padding:0;width:52px}
 #grid td button{width:52px;height:40px;border:0;border-radius:4px;background:var(--cell);font-weight:600;font-variant-numeric:tabular-nums}
+#grid td button.part{background:linear-gradient(to top,var(--ok) 5px,var(--okbg) 5px)}
 #grid td i{display:block;width:52px;height:40px}
 #grid [aria-pressed=true]{background:var(--acc)!important;color:var(--onacc)}
 #grid .name [aria-pressed=true]{background:none!important;color:var(--acc);font-weight:700}
@@ -51,14 +52,16 @@ h2{font-size:20px;margin:0 0 8px}
 h3{font-size:18px;margin:26px 0 0;padding-bottom:6px;border-bottom:2px solid var(--fill);display:flex;justify-content:space-between;gap:12px}
 h3 span,h4 span{font-weight:400;color:var(--mut)}
 h4{font-size:16px;margin:14px 0 0;color:var(--mut)}
-.art{border-bottom:1px solid var(--line);display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:0 8px;padding:8px 0;align-items:start}
+.art{border-bottom:1px solid var(--line);display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:0 8px;padding:8px 0;align-items:start}
 .art.letto{background:var(--okbg);box-shadow:-8px 0 0 var(--okbg),8px 0 0 var(--okbg)}
 .pick{min-height:44px;padding:0 12px;border:1px solid var(--acc);border-radius:22px;background:var(--bg);color:var(--acc);font-weight:600;font-size:14px}
 .pick[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
 .abs{white-space:pre-line;max-width:78ch;line-height:1.55}
 #dati p{max-width:70ch}#dati h2{margin-top:26px}#dati .acts{margin:12px 0}
-.read{width:44px;height:44px;border:0;background:none;padding:10px}
-.read b{display:block;width:24px;height:24px;border:2px solid var(--mut);border-radius:6px}
+.read{width:58px;min-height:56px;border:0;background:none;padding:6px 0 4px;font-size:13px;line-height:1.2;color:var(--mut)}
+.read[aria-pressed=true]{color:var(--ok);font-weight:700}
+.letto .ttl strong{color:var(--ok)}
+.read b{display:block;margin:0 auto 4px;width:24px;height:24px;border:2px solid var(--mut);border-radius:6px}
 .read[aria-pressed=true] b{background:var(--ok);border-color:var(--ok)}
 .read svg{display:none;width:20px;height:20px;stroke:var(--onok);fill:none;stroke-width:3}
 .read[aria-pressed=true] svg{display:block}
@@ -165,15 +168,15 @@ function drawGrid(){const L=scope().filter(pass);
  $('grid').innerHTML='<div class="scroll"><table><thead><tr><th class="name" scope="col">Journal</th>'+ys.map(y=>`<th scope="col">${y}</th>`).join('')+'<th scope="col">Totale</th></tr></thead><tbody>'+js.map(j=>{
   const R=L.filter(a=>a.j===j);
   return `<tr><th class="name" scope="row"><button data-j="${esc(j)}" aria-pressed="${S.j===j&&!S.y}">${esc(j)}${jrank(j)>98?' *':''}</button></th>`+ys.map(y=>{const C=R.filter(a=>a.y===y),r=C.filter(a=>stato(a).l).length;
-   return C.length?`<td><button data-j="${esc(j)}" data-y="${y}" class="${r===C.length?'all':''}" aria-pressed="${S.j===j&&S.y===y}" aria-label="${esc(j)} ${y}: ${C.length} articoli, ${r} letti">${C.length}</button></td>`:'<td><i></i></td>'}).join('')+`<td class="tot">${R.length}</td></tr>`}).join('')+'</tbody></table></div>'+
-  '<p class="hint">Tocca un numero per vedere quegli articoli. Le caselle verdi sono lette per intero.'+(js.some(j=>jrank(j)>98)?' * Journal aggiunto da te.':'')+'</p>';
+   return C.length?`<td><button data-j="${esc(j)}" data-y="${y}" class="${r===C.length?'all':r?'part':''}" aria-pressed="${S.j===j&&S.y===y}" aria-label="${esc(j)} ${y}: ${C.length} articoli, ${r} letti">${C.length}</button></td>`:'<td><i></i></td>'}).join('')+`<td class="tot">${R.length}</td></tr>`}).join('')+'</tbody></table></div>'+
+  '<p class="hint">Tocca un numero per vedere quegli articoli. Verde pieno: letti tutti. Verde chiaro: letti in parte.'+(js.some(j=>jrank(j)>98)?' * Journal aggiunto da te.':'')+'</p>';
  const n=$('grid').querySelector('.scroll');n.scrollLeft=sx??n.scrollWidth}
 const shown=()=>scope().filter(a=>pass(a)&&(!S.j||a.j===S.j)&&(!S.y||a.y===S.y));
 
 function meta(a){const e=stato(a),x=[a.a,ord()==='j'?'':a.j,(a.mo?MES[a.mo]+' ':'')+a.y,(a.sp||[]).join(', '),(a.md||[]).map(m=>MOD[m]||m).join(', '),(a.r||[]).join(', ')].filter(Boolean).map(esc).join(' · ');
  const f=[e.p&&'Preferito',e.s==='si'&&'Da tenere',e.s==='no'&&'Scartato',e.n&&'Con nota',S.tab!=='mio'&&e.g&&'In Goodnotes'].filter(Boolean).join(' · ');return x+(f?` <em>· ${f}</em>`:'')}
 function row(a){const e=stato(a),o=S.open===a.id;
- return `<div class="art${e.s==='no'?' out':''}${e.l?' letto':''}" data-id="${a.id}"><button class="read" data-do="l" aria-pressed="${e.l}" aria-label="Letto" ${ready?'':'disabled'}><b><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></b></button><button class="ttl" aria-expanded="${o}"><strong>${esc(a.t)}</strong><small>${meta(a)}</small></button><button class="pick" data-do="x" aria-pressed="${e.x}" aria-label="${e.x?'Togli da Da leggere':'Aggiungi a Da leggere'}" ${ready?'':'disabled'}>${e.x?'Scelto':'Scegli'}</button>${o?more(a):''}</div>`}
+ return `<div class="art${e.s==='no'?' out':''}${e.l?' letto':''}" data-id="${a.id}"><button class="read" data-do="l" aria-pressed="${e.l}" aria-label="Letto: ${esc(a.t)}" ${ready?'':'disabled'}><b><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></b>Letto</button><button class="ttl" aria-expanded="${o}"><strong>${esc(a.t)}</strong><small>${meta(a)}</small></button><button class="pick" data-do="x" aria-pressed="${e.x}" aria-label="${e.x?'Togli da Da leggere':'Aggiungi a Da leggere'}" ${ready?'':'disabled'}>${e.x?'Scelto':'Scegli'}</button>${o?more(a):''}</div>`}
 function more(a){const e=stato(a),d=ready?'':'disabled',b=(k,t,on)=>`<button class="act" data-do="${k}" aria-pressed="${on}" ${d}>${t}</button>`;
  const link=/^10\.\d{4,}\//.test(a.doi||'')?`<a href="https://doi.org/${esc(encodeURI(a.doi))}" target="_blank" rel="noopener">Apri l'articolo (DOI ${esc(a.doi)})</a>`:a.pm?`<a href="https://pubmed.ncbi.nlm.nih.gov/${esc(a.pm)}/" target="_blank" rel="noopener">Apri su PubMed</a>`:'Nessun link disponibile';
  return `<div class="more"><p>${esc(a.j)} ${a.y}${a.v?', '+esc(a.v):''}${a.on?'. Online dal '+esc(a.on.split('-').reverse().join('/')):''}${a.c?'. Lista '+(a.p||[]).map(p=>PER[p]).join(' e ')+': '+CATS[cat(a)]:''}${a.nt?'. '+esc(a.nt):''}<br>${link}</p><p class="abs" data-abs>Carico l'abstract…</p><div class="acts">${b('g','In Goodnotes',e.g)}${b('p','Preferito',e.p)}${a.c?b('si','Tieni',e.s==='si')+b('no','Scarta',e.s==='no'):''}${a.mine?`<button class="act" data-do="edit" ${d}>Modifica</button><button class="act" data-do="del" ${d}>Elimina</button>`:''}</div><label for="n-${a.id}" class="hint">Note</label><textarea id="n-${a.id}" data-note maxlength="20000" placeholder="Punti chiave, segni di imaging, domande d'esame" ${d}>${esc(e.n)}</textarea></div>`}
