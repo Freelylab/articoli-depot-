@@ -72,6 +72,11 @@ h4{font-size:16px;margin:14px 0 0;color:var(--mut)}
 .out .ttl strong{text-decoration:line-through;color:var(--mut)}
 .more{grid-column:2/-1;padding:4px 0 12px}
 .more p{margin:0 0 10px;font-size:15px}.more a{color:var(--acc)}
+#due.aperto{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,44%);gap:28px;align-items:start}
+.aperto #corr{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;border-left:2px solid var(--fill);padding:0 10px 0 18px;margin-top:26px}
+.more #corr{border-top:2px solid var(--fill);padding-top:12px;margin:14px 0 0 -66px}
+#corr .chips{margin-bottom:10px}#corr .chip{font-size:14px;min-height:44px;padding:0 12px;text-align:left}
+#corr .art{grid-template-columns:52px minmax(0,1fr)}#corr .read{width:52px}#corr .art>.pick{grid-column:2;justify-self:start;margin-bottom:6px}#corr .more{grid-column:1/-1}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 textarea{min-height:96px;resize:vertical}
 .empty{padding:32px 0;color:var(--mut)}
@@ -89,6 +94,7 @@ button:disabled{opacity:.5;cursor:default}
 <nav role="tablist" aria-label="Sezioni">
 <button role="tab" id="t-sel" data-tab="sel">Da leggere</button>
 <button role="tab" id="t-lista" data-tab="lista">Scegli articoli</button>
+<button role="tab" id="t-nuovi" data-tab="nuovi">Novità</button>
 <button role="tab" id="t-mio" data-tab="mio">Il mio archivio</button>
 <button role="tab" id="t-tutti" data-tab="tutti">Tutti</button>
 <button role="tab" id="t-dati" data-tab="dati">Dati</button></nav>
@@ -125,7 +131,7 @@ button:disabled{opacity:.5;cursor:default}
 <div><label for="f-m">Modalità</label><select id="f-m"></select></div>
 <div><label for="f-d">DOI</label><input id="f-d" maxlength="200" placeholder="10.1111/…"></div>
 </div><p id="ferr" role="alert"></p><button class="act go" type="submit">Salva articolo</button> <button class="act" type="button" id="fno">Annulla</button></form>
-<div id="list"><p class="empty">Carico gli articoli…</p></div></div>
+<div id="due"><div id="list"><p class="empty">Carico gli articoli…</p></div><aside id="corr" aria-label="Articoli sullo stesso argomento" hidden></aside></div></div>
 </main>
 <div id="toast" role="status" hidden><span></span><button hidden>Annulla</button></div>
 <script src="locale.js"></script>
@@ -134,14 +140,20 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const VRU='Veterinary Radiology & Ultrasound';
 const ELENCO=[VRU,'American Journal of Veterinary Research','BMC Veterinary Research','Canadian Veterinary Journal','Equine Veterinary Journal','Equine Veterinary Education','Journal of Feline Medicine and Surgery','Frontiers in Veterinary Science','JAAHA','JAVMA','Journal of Equine Veterinary Science','Journal of Small Animal Practice','Journal of Veterinary Internal Medicine','Journal of Veterinary Medical Science','RadioGraphics','Reproduction in Domestic Animals','Veterinary Clinics of North America','VCOT','Veterinary Pathology','Veterinary Record','Veterinary Surgery','The Veterinary Journal'];
 const CATS={A:'Imaging',B1:'Probabilmente utili',B2:'Marginali',Z:'Zoo e selvatici',N:'Generali'};
-const PER={'22':'Lug–dic 2022','23':'2023','24':'2024','25':'2025','26':'2026'};
+const PER={'22':'Lug–dic 2022'};
+// Argomenti e regioni: usati qui per gli articoli aggiunti a mano, da nuovi.py per tutti gli altri
+const TEMI=[["Fratture","fractur|fissure"],["Osso subcondrale e lesioni da stress","subchondral bone|bone marrow|stress (react|remodel|lesion)|bone (density|remodel|bruis|injur|(o)?edema|scleros)|palmar osteochondral|catastroph|musculoskeletal injur|densitom|sagittal groove"],["Osteocondrosi e cisti ossee","osteochondr(?!al (graft|autograft))|\\bOCD\\b|bone cyst|cyst-like|cystic lesion|cystic lucenc|osseous cyst"],["Artrosi e cartilagine","osteoarthr|degenerative joint|joint disease|articular cartilage|cartilage (thick|degrad|defect|damage|lesion|injur)|arthrosis|spavin|synovitis|chondr(al|omalac)\\b"],["Artriti settiche e osteomieliti","septic (?!shock)|osteomyel|osteitis|sequest|infectious arthr|physitis|spondylit|disco?spond|infected bone"],["Lussazioni e instabilità","luxat|instabil"],["Tendini e guaine","tend[oi]n|tendin|tenosyn|tenogra|tenoscop|\\bDDFT\\b|\\bSDFT\\b|\\bsheaths?\\b|bursa|bursitis"],["Legamenti e desmiti","ligament|desmi(tis|opath)|desmop|suspensory"],["Sindrome navicolare","navicular|podotrochl"],["Laminite e malattie dello zoccolo","laminit|\\bhoof|\\bhooves|keratoma|canker|\\bsole\\b|\\bsolar\\b|white line|distal phalan|pedal|collateral cartilages|\\bclaws?\\b|pododerm"],["Collo e midollo spinale","cervical (vert|spin|articul|stat|sten|nerve|facet)|articular process|myelopath|spinal cord|myelogra|wobbler|ataxi|\\bneck\\b|occipito|atlant|intervertebral|\\bC[4-7]\\b"],["Dorso, bacino e sacroiliaca","spinous|thoracolumb|\\bback\\b|sacroiliac|kissing|lumbosac|sacr(um|al)|pelvi(s|c)|\\bilium|\\bilial"],["Denti","dental|\\bteeth\\b|\\btooth\\b|hypercement|endodon|incisor|odont|periodont|pulp"],["Seni paranasali e cavità nasali","sinusit|sinonasal|\\bnas(al|o)|paranasal|ethmoid|conchal|\\bsinus(es)?\\b(?! node)"],["Laringe, faringe e tasche gutturali","laryn|pharyn|guttural|soft palate|palatal|recurrent|hyoepig|epiglott"],["Orecchio e temporoioidea","temporohyoid|otitis|\\bears?\\b|tympan|aural|dentigerous"],["Headshaking e trigemino","headshak|trigemin|infraorbital"],["Encefalo e meningi","\\bbrain|enceph|cerebr|cerebell|intracran|pituitar|hydroceph|mening|seizure|neuronavig"],["Occhio e orbita","ocular|\\beyes?\\b|ophthalm|retin(a|al)\\b|\\blens\\b|cornea|uveit|retrobulb|optic|exophthalm|nasolacrimal|\\borbit"],["Polmone, pleura e trachea","pneumon|pleur|\\blungs?\\b|pulmon|bronch|asthma|trache|respiratory|mediastin|thoracic (ultras|radiog|ct)"],["Cuore","echocard|\\bcardi(?!f)|\\bheart|valv(e|ular)|aort|atrial|ventricular|regurgit|arrhythm|endocard|myocard|pericard|septal defect"],["Vasi e trombosi","thromb(?!oelast)|vascul|\\barter(y|ial|ies|itis)|\\bvein|venous|shunt|aneurysm|angiogra|venogra|haemorrhage|hemorrhage"],["Coliche e tratto digerente","\\bcolic\\b|intestin|\\bcolon|c(a)?ec(al|um)|enter(itis|olith|opath|ocut)|bowel|gastr|stomach|impaction|volvulus|duoden|jejun|ileum|ileal|rumen|rumin(al)\\b|reticul(um|o)|abomas|(o)?esophag|rect(al|um)\\b(?! palp)"],["Fegato, milza e peritoneo","hepat|\\bliver|splen|spleen|biliar|cholel|periton|pancrea"],["Ombelico ed ernie","umbilic|omphal|hernia|urach"],["Apparato urinario","kidney|renal|nephr|ureter|bladder|urethr|\\burin|urolith|cystitis"],["Gravidanza e feto","pregnan|gestat|f(o)?etal|f(o)?etus|placent|embryo|\\btwin|abort|conceptus"],["Ovaie e ciclo","ovar(y|ies|ian)|follic|lute(al|um)|ovulat|(o)?estrus|ovsynch|synchroni"],["Utero e cervice","uter(us|ine)|endometri|pyometr|cervix|metritis|vagin|parturi|postpartum"],["Apparato genitale maschile","testi(s|cul|cle)|semen|prostat|epididym|penile|\\bpenis|prepu|scrot|cryptorch|vesicular gland|seminal|spermat"],["Mammella","mammar|udder|\\bteats?\\b|mastit"],["Tumori e masse","tumou?r|neoplas|carcinom|sarcom|lymphom|melanom|adenoma|\\bmass(es)?\\b|metasta|blastoma|leiomy|seminoma|h(a)?emangio|myxo|lipoma|\\bteratoma"],["Ascessi, fistole e corpi estranei","absces|foreign bod|fistul|cellulit|granulom|wound|penetrat"],["Malformazioni e deformità","congenital|malform|dysplas|anomal|hypoplas|aplasia|atresia|agenesis|cleft|deform|polydact|duplicat"],["Muscoli e nervi periferici","\\bmuscles?\\b|muscular\\b|myopath|neuropath|neuritis|neuroma|nerve(?!.{0,8}block)|neurectom|rhabdomy"],["Blocchi e procedure guidate","guided|nerve block|plane block|perineural|infiltrat|centesis|biops|injection|epidural|catheter"],["Fissazione e impianti","fixation|screw|implant|osteosynth|\\bplat(e|ing)\\b(?! fract)|arthrodes|computer.assisted surg|lag\\b"],["Radiografie di vendita e carriera sportiva","\\bsales?\\b|repositor|(pre)?purchase|yearling|race performance|racing performance"],["Zoppia","lameness|\\blame\\b|diagnostic an(a)?esth"],["Medicina nucleare e PET","scintigra|positron|\\bPET\\b|radiopharm|tracer"],["Intelligenza artificiale","artificial intelligence|deep learning|machine learning|^(?!.*(cows?\\b|heifer|insemin|ovul|pregn|estrus|timed|mares?\\b|ewes?\\b|buffal|synch|sperm|semen)).*\\bAI\\b|language model|neural network|convolution|radiomic"],["Dosi e radioprotezione","radiation (dose|safety|exposure|protect)|radioprotect|dosimet|scatter|occupational"],["Tecnica, protocolli e qualità","protocol|image quality|artefact|artifact|positioning|motion|feasib|pulse sequence|photon-counting|contrast (medium|agent|media)|agreement|repeatab|reproducib|cone.beam"],["Anatomia normale e riferimenti","anatom|normal|reference (range|interval|value)|morpholog|morphomet|cadaver|healthy"]];
+const REGIONI=[["Piede","\\bfoot\\b|\\bfeet\\b|\\bhoof|\\bhooves|navicular|laminit|distal phalan|coffin|\\bdigit(al)?s?\\b(?! (radiograph|flexor|denois|health|imag|absorp|subtraction|sens|patholog|twin))|podotrochl|distal interphalangeal|\\bDIPJ\\b|\\bDIP\\b|\\bclaws?\\b|pododerm|solar|subsolar|canker|keratoma|middle phalan|pastern|proximal interphalangeal|collateral cartilage|interphalangeal|shoeing|\\bshod\\b|sesamoidean lig"],["Nodello, metacarpo e metatarso","fetlock|metacarp|metatars|proximal sesamoid|proximal phalan|cannon|splint bone|suspensory|sagittal groove|condylar (stress )?fracture|first phalanx"],["Carpo","\\bcarp(al|us|i)\\b|radiocarp|antebrachiocarp"],["Tarso","\\btars(al|us)\\b|\\bhock|tarsocrur|tibiotars|calcane|talus|tarsometatars|distal tarsal|sustentaculum"],["Grassella, anca e bacino","stifle|femor|patell|menisc|\\bhip\\b|coxofem|pelvi|sacroiliac|\\bilium|\\bilia[cl]|acetab|tibia(?!rs|l tars)|tibial|gluteal"],["Gomito, spalla e avambraccio","elbow|shoulder|humer|scapul|bicip|biceps|antebrach|\\bradius\\b|\\bulna|olecran|suprascap"],["Tendini e legamenti","tend[oi]n|tendin|ligament|desm(itis|opath)|tenosyn|tendon sheath|\\bDDFT\\b|\\bSDFT\\b|tenograph|enthes"],["Collo e colonna","cervical (?!os|canal|dila|mucus|pole|patency|star)|\\bneck\\b|vertebra|spin(e|al)\\b|spinous|thoracolumb|sacr(um|al)\\b|\\bback pain|articular process|occipit|atlant|myelogra|epidural|lumbosacral|\\bC[4-7]\\b|intervertebral|sacrococcyg|withers|nuchal"],["Testa e denti","\\bhead\\b|headshak|skull|sinus(?! node|oid)|sinonasal|dental|\\bteeth\\b|\\btooth\\b|mandib|maxill|guttural|temporomandib|temporohyoid|hyoid|\\bnas(al|o)|pharyn|laryn|orbit|trigemin|paranasal|conchal|cheek|incisor|palat(e|al)\\b|ethmoid|endodont|facial|crani(al (nerve|vault)|um|ofacial)|parotid|saliva|\\bears?\\b|otitis|oral\\b(?! (admin|suppl|dos))|infraorbital|tongue|\\blips?\\b"],["Encefalo","\\bbrain|enceph|cerebr|cerebell|intracran|pituitar|hydroceph|mening|neuronavig|seizure"],["Occhio","\\bocular|\\beyes?\\b|ophthalm|retin(a|al)\\b|\\blens\\b|cornea|uveit|retrobulb|peribulb|optic nerve|iridocorn|exophthalm|nasolacrimal"],["Torace e polmoni","thora(x|cic)(?! (limb|vertebra|spin|dorsal|process|limbs|interspin))|\\blungs?\\b|pulmon|pleur|respirat|bronch|trache|pneumon|mediastin|asthma|\\bribs?\\b|diaphragm|ventilation"],["Cuore e vasi","cardi(?!f)|\\bheart|echocard|atrial|ventric(?!ulom)|mitral|aort|valv(e|ular)|arrhythm|endocard|\\bvenous|\\bvein|arter(y|ial|ies)\\b|thromb(?!oelast)|vascul(?!.*uter)|jugular|septal defect|shunt"],["Addome","abdom|intestin|\\bcolic\\b|\\bcolon|c(a)?ec(al|um)|gastr|stomach|liver|hepat|spleen|splen|periton|umbilic|pancrea|rumen|reticul(um|o)|abomas|duoden|jejun|ileum|bowel|(o)?esophag|omphal|biliar|enter(itis|olith|opath)|inguinal|hernia|fecalith|faecal"],["Apparato urinario","kidney|renal|nephr|ureter|bladder|urethr|\\burin|urolith|urachus|cystitis"],["Riproduzione e mammella","uter(us|ine)|ovar(y|ies|ian)|follic|pregnan|fetal|foetal|fetus|foetus|gestat|testi(s|cul|cle)|stallion|endometri|luteu|luteal|placent|reproduct|embryo|ovulat|epididym|penile|prostat|mammar|udder|\\bteats?\\b|mastit|parturit|insemin|oocyte|oestrus|estrus|semen|fertil|cervix|vulv|semin(al|oma)|fetomet"]];
+const cerca=(L,t)=>{L.rx??=L.map(([n,x])=>[n,new RegExp(x,'i')]);return L.rx.filter(([,x])=>x.test(t)).map(([n])=>n)};
+const temi=a=>a.tp||(a.tp_??=cerca(TEMI,a.t)),regioni=a=>a.r||(a.r_??=cerca(REGIONI,a.t)),modi=a=>a.md?.length?a.md:a.mx||[];
 const cat=a=>a.c==='B'?(a.u?'B1':'B2'):a.c;
+const lotti=()=>[...new Set(base.map(a=>a.nu).filter(Boolean))].sort().reverse(),lotto=()=>{const l=lotti();return l.includes(S.lot)?S.lot:l[0]};
 const inPer=a=>a.c&&(!S.per||(a.p||[]).includes(S.per));
 const MES=['','gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 const MOD={RM:'RM',TC:'TC',Eco:'Ecografia',RX:'Radiologia',PET:'PET',Scinti:'Scintigrafia'};
 const BASE={l:false,g:false,p:false,s:'',n:'',x:false};
 let base=[],added=[],saved={},pend={},db=null,ready=false,dl=null,edit=null,tt;
-const S={tab:'sel',cat:'A',per:'26',j:'',y:0,q:'',sp:'',md:'',rg:'',st:'',ord:'j',ordS:'y',open:'',lim:200};
+const S={tab:'sel',cat:'A',per:'26',j:'',y:0,q:'',sp:'',md:'',rg:'',st:'',ord:'j',ordS:'y',open:'',open2:'',tema:'',modo:'',catN:'',lot:'',lim:200,lim2:40};
 try{const o=JSON.parse(localStorage.getItem('articoli-ui')||'{}');for(const k of['tab','cat','per','ord','ordS'])if(o[k]!=null)S[k]=o[k];if(S.cat==='B')S.cat='B1'}catch{}
 const remember=()=>{try{localStorage.setItem('articoli-ui',JSON.stringify({tab:S.tab,cat:S.cat,per:S.per,ord:S.ord,ordS:S.ordS}))}catch{}};
 const all=()=>base.concat(added);
@@ -150,7 +162,7 @@ const ord=()=>S.tab==='sel'?S.ordS:S.ord;
 const jrank=j=>{const i=ELENCO.indexOf(j);return i<0?99:i};
 const byJ=(a,b)=>jrank(a)-jrank(b)||a.localeCompare(b);
 
-function scope(){return all().filter(a=>S.tab==='sel'?stato(a).x:S.tab==='mio'?stato(a).g:S.tab==='lista'?inPer(a)&&(!S.cat||cat(a)===S.cat):true)}
+function scope(){return all().filter(a=>S.tab==='sel'?stato(a).x:S.tab==='mio'?stato(a).g:S.tab==='nuovi'?a.nu&&a.nu===lotto()&&(!S.catN||cat(a)===S.catN):S.tab==='lista'?inPer(a)&&(!S.cat||cat(a)===S.cat):true)}
 function pass(a){const e=stato(a);
  if(S.sp&&!(a.sp||[]).includes(S.sp))return false;
  if(S.md&&!(a.md||[]).includes(S.md))return false;
@@ -161,10 +173,19 @@ function pass(a){const e=stato(a);
  return true}
 
 function sums(){const L=all(),x=L.filter(a=>stato(a).x);$('sum').textContent=(x.length?x.filter(a=>stato(a).l).length+' letti su '+x.length+' scelti · ':'')+L.filter(a=>stato(a).l).length+' letti in tutto';$('quanti').textContent='Su questo dispositivo: '+L.filter(a=>stato(a).l).length+' letti, '+L.filter(a=>stato(a).g).length+' in archivio.'}
-function drawCats(){$('cats').hidden=$('pers').hidden=S.tab!=='lista';
- $('pers').innerHTML=[...Object.entries(PER),['','Tutti i periodi']].map(([k,v])=>`<button class="chip" data-per="${k}" aria-pressed="${S.per===k}">${v}</button>`).join('');
+let visto='';try{visto=localStorage.getItem('novita-viste')||''}catch{}
+const giorno=d=>+d.slice(8)+' '+MES[+d.slice(5,7)]+' '+d.slice(0,4);
+function drawCats(){const nv=S.tab==='nuovi',l=lotti();
+ if(nv&&l[0]&&l[0]>visto){visto=l[0];try{localStorage.setItem('novita-viste',visto)}catch{}}
+ const da=base.filter(a=>a.nu>visto).length;$('t-nuovi').textContent='Novità'+(da?' ('+da+')':'');
+ $('cats').hidden=$('pers').hidden=S.tab!=='lista'&&!(nv&&l.length);
+ const chip=(k,v,x,on)=>`<button class="chip" data-${k}="${v}" aria-pressed="${on}">${x}</button>`;
+ if(nv){const B=base.filter(a=>a.nu===lotto());
+  $('pers').innerHTML=l.slice(0,8).map(d=>chip('lot',d,'Aggiunti il '+giorno(d),d===lotto())).join('');
+  $('cats').innerHTML=chip('catn','','Tutte ('+B.length+')',!S.catN)+Object.entries(CATS).map(([k,v])=>[k,v,B.filter(a=>cat(a)===k).length]).filter(x=>x[2]).map(([k,v,n])=>chip('catn',k,v+' ('+n+')',S.catN===k)).join('');return}
+ $('pers').innerHTML=[...Object.entries(PER).sort((a,b)=>a[0]-b[0]),['','Tutti i periodi']].map(([k,v])=>chip('per',k,v,S.per===k)).join('');
  const n=c=>all().filter(a=>inPer(a)&&(!c||cat(a)===c)).length;
- $('cats').innerHTML=[...Object.entries(CATS),['','Tutte']].map(([k,v])=>`<button class="chip" data-cat="${k}" aria-pressed="${S.cat===k}">${v} (${n(k)})</button>`).join('')}
+ $('cats').innerHTML=[...Object.entries(CATS),['','Tutte']].map(([k,v])=>chip('cat',k,v+' ('+n(k)+')',S.cat===k)).join('')}
 function drawGrid(){const L=scope().filter(pass);
  if(!L.length){$('grid').innerHTML='';return}
  const ys=[...new Set(L.map(a=>a.y))].sort((a,b)=>a-b),js=[...new Set(L.map(a=>a.j))].sort(byJ);
@@ -177,38 +198,58 @@ function drawGrid(){const L=scope().filter(pass);
  const n=$('grid').querySelector('.scroll');n.scrollLeft=sx??n.scrollWidth}
 const shown=()=>scope().filter(a=>pass(a)&&(!S.j||a.j===S.j)&&(!S.y||a.y===S.y));
 
-function meta(a){const e=stato(a),x=[a.a,ord()==='j'?'':a.j,(a.mo?MES[a.mo]+' ':'')+a.y,(a.sp||[]).join(', '),(a.md||[]).map(m=>MOD[m]||m).join(', '),(a.r||[]).join(', ')].filter(Boolean).map(esc).join(' · ');
+function meta(a,c){const e=stato(a),x=[a.a,ord()==='j'&&!c?'':a.j,(a.mo?MES[a.mo]+' ':'')+a.y,(a.sp||[]).join(', '),(c?modi(a):a.md||[]).map(m=>MOD[m]||m).join(', '),(a.r||[]).join(', ')].filter(Boolean).map(esc).join(' · ');
  const f=[e.p&&'Preferito',e.s==='si'&&'Da tenere',e.s==='no'&&'Scartato',e.n&&'Con nota',S.tab!=='mio'&&e.g&&'In Goodnotes'].filter(Boolean).join(' · ');return x+(f?` <em>· ${f}</em>`:'')}
-function row(a){const e=stato(a),o=S.open===a.id;
- return `<div class="art${e.s==='no'?' out':''}${e.l?' letto':''}" data-id="${a.id}"><button class="read" data-do="l" aria-pressed="${e.l}" aria-label="Letto: ${esc(a.t)}" ${ready?'':'disabled'}><b><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></b>Letto</button><button class="ttl" aria-expanded="${o}"><strong>${esc(a.t)}</strong><small>${meta(a)}</small></button><button class="pick" data-do="x" aria-pressed="${e.x}" aria-label="${e.x?'Togli da Da leggere':'Aggiungi a Da leggere'}" ${ready?'':'disabled'}>${e.x?'Scelto':'Scegli'}</button>${o?more(a):''}</div>`}
+function row(a,o=S.open===a.id,c){const e=stato(a);
+ return `<div class="art${e.s==='no'?' out':''}${e.l?' letto':''}" data-id="${a.id}"><button class="read" data-do="l" aria-pressed="${e.l}" aria-label="Letto: ${esc(a.t)}" ${ready?'':'disabled'}><b><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></b>Letto</button><button class="ttl" aria-expanded="${o}"><strong>${esc(a.t)}</strong><small>${meta(a,c)}</small></button><button class="pick" data-do="x" aria-pressed="${e.x}" aria-label="${e.x?'Togli da Da leggere':'Aggiungi a Da leggere'}" ${ready?'':'disabled'}>${e.x?'Scelto':'Scegli'}</button>${o?more(a):''}</div>`}
 function more(a){const e=stato(a),d=ready?'':'disabled',b=(k,t,on)=>`<button class="act" data-do="${k}" aria-pressed="${on}" ${d}>${t}</button>`;
  const link=/^10\.\d{4,}\//.test(a.doi||'')?`<a href="https://doi.org/${esc(encodeURI(a.doi))}" target="_blank" rel="noopener">Apri l'articolo (DOI ${esc(a.doi)})</a>`:a.pm?`<a href="https://pubmed.ncbi.nlm.nih.gov/${esc(a.pm)}/" target="_blank" rel="noopener">Apri su PubMed</a>`:'Nessun link disponibile';
  return `<div class="more"><p>${esc(a.j)} ${a.y}${a.v?', '+esc(a.v):''}${a.on?'. Online dal '+esc(a.on.split('-').reverse().join('/')):''}${a.c?'. Lista '+(a.p||[]).map(p=>PER[p]).join(' e ')+': '+CATS[cat(a)]:''}${a.nt?'. '+esc(a.nt):''}<br>${link}</p><p class="abs" data-abs>Carico l'abstract…</p><div class="acts">${b('g','In Goodnotes',e.g)}${b('p','Preferito',e.p)}${a.c?b('si','Tieni',e.s==='si')+b('no','Scarta',e.s==='no'):''}${a.mine?`<button class="act" data-do="edit" ${d}>Modifica</button><button class="act" data-do="del" ${d}>Elimina</button>`:''}</div><label for="n-${a.id}" class="hint">Note</label><textarea id="n-${a.id}" data-note maxlength="20000" placeholder="Punti chiave, segni di imaging, domande d'esame" ${d}>${esc(e.n)}</textarea></div>`}
-function drawList(){const L=shown(),J=ord()==='j';
+function drawList(){$('due').append($('corr'));const L=shown(),J=ord()==='j';
  $('count').textContent=L.length+(L.length===1?' articolo':' articoli')+(S.j?' · '+S.j:'')+(S.y?' · '+S.y:'');
  $('clear').hidden=!(S.j||S.y||S.q||S.sp||S.md||S.rg||S.st);
  const da=L.filter(a=>!stato(a).x).length;$('pickall').hidden=S.tab==='sel'||!da||L.length>100;$('pickall').textContent='Scegli tutti ('+da+')';$('pickall').disabled=!ready;
  $('order').textContent=J?'Raggruppa per anno':'Raggruppa per journal';
- if(!L.length){$('list').innerHTML=`<p class="empty">${S.tab==='sel'&&!all().some(a=>stato(a).x)?'Qui trovi gli articoli che decidi di leggere, divisi per anno e journal. Quando ne spunti uno come letto diventa verde.</p><button class="act go" data-go>Scegli articoli</button><p>':S.tab==='mio'&&!all().some(a=>stato(a).g)?'Il tuo archivio è vuoto. Segna un articolo come "In Goodnotes" oppure aggiungine uno.':'Nessun articolo con questi filtri.'}</p>`;return}
+ if(!L.length){$('list').innerHTML=`<p class="empty">${S.tab==='sel'&&!all().some(a=>stato(a).x)?'Qui trovi gli articoli che decidi di leggere, divisi per anno e journal. Quando ne spunti uno come letto diventa verde.</p><button class="act go" data-go>Scegli articoli</button><p>':S.tab==='mio'&&!all().some(a=>stato(a).g)?'Il tuo archivio è vuoto. Segna un articolo come "In Goodnotes" oppure aggiungine uno.':S.tab==='nuovi'&&!lotti().length?'Qui compaiono gli articoli appena usciti, a ogni aggiornamento dell\'elenco.':'Nessun articolo con questi filtri.'}</p>`;drawCorr();return}
  const k1=a=>J?a.j:a.y,k2=a=>J?a.y:a.j,c1=J?byJ:(a,b)=>b-a,c2=J?(a,b)=>b-a:byJ;
  L.sort((a,b)=>c1(k1(a),k1(b))||c2(k2(a),k2(b))||(b.mo||0)-(a.mo||0)||a.t.localeCompare(b.t));
  let h='',p1,p2;for(const a of L.slice(0,S.lim)){if(k1(a)!==p1){p1=k1(a);p2=undefined;const G=L.filter(x=>k1(x)===p1);h+=`<h3 data-k="${esc(p1)}">${esc(p1)} <span>${G.filter(x=>stato(x).l).length} letti su ${G.length}</span></h3>`}
   if(k2(a)!==p2){p2=k2(a);h+=`<h4>${esc(p2)}</h4>`}h+=row(a)}
  if(L.length>S.lim)h+=`<p><button class="act" data-more>Mostra altri ${Math.min(200,L.length-S.lim)} di ${L.length}</button></p>`;
- $('list').innerHTML=h;if(S.open)loadAbs(S.open)}
+ $('list').innerHTML=h;if(S.open)loadAbs(S.open);drawCorr()}
 let absP;const absAll=()=>absP??=fetch('abstract.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{absP=null;throw e});
 async function loadAbs(id){const a=all().find(x=>x.id===id);let t;try{t=a.mine?'':window.LOCALE?await LOCALE.abs(a):(await absAll())[id]}catch{t='Abstract non caricato. Controlla la connessione e riapri l\'articolo.'}
- const el=document.querySelector(`.art[data-id="${CSS.escape(id)}"] [data-abs]`);if(el){el.textContent=t?.replace(/^abstract:? /i,'')||'Abstract non disponibile nei database.'}}
+ const el=document.querySelector(`.art[data-id="${CSS.escape(id)}"]>.more>[data-abs]`);if(el)el.textContent=t?.replace(/^abstract:? /i,'')||'Abstract non disponibile nei database.'}
+// Articoli sullo stesso argomento di quello aperto, in tutte le modalità; prima quelli della stessa regione
+const largo=matchMedia('(min-width:900px)');
+function drawCorr(){const el=$('corr'),a=S.open&&all().find(x=>x.id===S.open),art=a&&document.querySelector(`#list .art[data-id="${CSS.escape(a.id)}"]`);
+ if(!art){el.hidden=true;el.innerHTML='';$('due').append(el);$('due').classList.remove('aperto');return}
+ const R=regioni(a),T=temi(a).length?temi(a):R,ha=(x,t)=>temi(x).includes(t)||regioni(x).includes(t),altri=all().filter(x=>x.id!==a.id&&stato(x).s!=='no');if(!T.includes(S.tema))S.tema=T[0]||'';
+ const conta=t=>altri.filter(x=>ha(x,t)).length,vic=x=>regioni(x).filter(r=>R.includes(r)).length,top=el.scrollTop;
+ const C=S.tema?altri.filter(x=>ha(x,S.tema)):[],m=S.modo,L=C.filter(x=>!m||(m==='-'?!modi(x).length:modi(x).includes(m)));
+ L.sort((x,y)=>(vic(y)>0)-(vic(x)>0)||y.y-x.y||(y.mo||0)-(x.mo||0)||x.t.localeCompare(y.t));
+ const chip=(k,v,t,on)=>`<button class="chip" data-${k}="${esc(v)}" aria-pressed="${on}">${esc(t)}</button>`,cm=k=>C.filter(x=>k==='-'?!modi(x).length:modi(x).includes(k)).length;
+ let h=`<h2>Stesso argomento</h2>`;
+ if(!T.length)h+='<p class="empty">Nessun argomento riconosciuto dal titolo di questo articolo.</p>';
+ else{h+='<div class="chips">'+T.map(t=>chip('tema',t,t+' ('+conta(t)+')',t===S.tema)).join('')+'</div><div class="chips modi">'+chip('modo','','Tutte le modalità',!m)+[...Object.entries(MOD),['-','Altro o non indicata']].map(([k,v])=>[k,v,cm(k)]).filter(x=>x[2]||x[0]===m).map(([k,v,n])=>chip('modo',k,v+' ('+n+')',m===k)).join('')+'</div>';
+  const nv=L.filter(vic).length;let z;h+=L.length?'':'<p class="empty">Nessun altro articolo con questa scelta.</p>';
+  L.slice(0,S.lim2).forEach(x=>{const k=vic(x)>0;if(k!==z){z=k;h+=`<h4>${k?'Stessa regione: '+esc(R.join(', '))+' ('+nv+')':(nv?'Altre regioni':'Tutte le regioni')+' ('+(L.length-nv)+')'}</h4>`}h+=row(x,x.id===S.open2,1)});
+  if(L.length>S.lim2)h+=`<p><button class="act" data-piu>Mostra altri ${Math.min(40,L.length-S.lim2)} di ${L.length}</button></p>`}
+ el.innerHTML=h;el.hidden=false;
+ if(largo.matches){$('due').classList.add('aperto');$('due').append(el);el.scrollTop=top}else{$('due').classList.remove('aperto');art.querySelector('.more')?.append(el)}
+ if(S.open2)loadAbs(S.open2)}
+largo.addEventListener('change',()=>drawCorr());
 function opts(){const L=all(),sp=[...new Set(L.flatMap(a=>a.sp||[]))].sort();
  $('sp').innerHTML='<option value="">Tutte</option>'+sp.map(x=>`<option>${esc(x)}</option>`).join('');$('sp').value=S.sp;
  $('md').innerHTML='<option value="">Tutte</option>'+Object.entries(MOD).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');$('md').value=S.md;
  $('rg').innerHTML='<option value="">Tutte</option>'+[...new Set(L.flatMap(a=>a.r||[]))].sort().map(x=>`<option>${esc(x)}</option>`).join('');$('rg').value=S.rg;
  $('jl').innerHTML=[...new Set([...ELENCO,...L.map(a=>a.j)])].map(j=>`<option value="${esc(j)}">`).join('')}
 function draw(){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));sums();drawCats();const D=S.tab==='dati';$('dati').hidden=!D;$('corpo').hidden=D;if(D)return;drawGrid();drawList()}
-function patch(id){const a=all().find(x=>x.id===id),el=document.querySelector(`.art[data-id="${CSS.escape(id)}"]`);if(!a||!el)return;const e=stato(a);
- el.classList.toggle('out',e.s==='no');el.classList.toggle('letto',e.l);const pk=el.querySelector('.pick');pk.setAttribute('aria-pressed',e.x);pk.textContent=e.x?'Scelto':'Scegli';pk.setAttribute('aria-label',e.x?'Togli da Da leggere':'Aggiungi a Da leggere');el.querySelector('.ttl small').innerHTML=meta(a);
- for(const[k,v]of Object.entries({l:e.l,g:e.g,p:e.p,si:e.s==='si',no:e.s==='no'}))el.querySelector(`[data-do=${k}]`)?.setAttribute('aria-pressed',v);
- const n=el.querySelector('textarea');if(n&&document.activeElement!==n&&n.value!==e.n)n.value=e.n}
+function patch(id){const a=all().find(x=>x.id===id);if(a)document.querySelectorAll(`.art[data-id="${CSS.escape(id)}"]`).forEach(el=>patch1(a,el))}
+function patch1(a,el){const e=stato(a);
+ el.classList.toggle('out',e.s==='no');el.classList.toggle('letto',e.l);const pk=el.querySelector('.pick');pk.setAttribute('aria-pressed',e.x);pk.textContent=e.x?'Scelto':'Scegli';pk.setAttribute('aria-label',e.x?'Togli da Da leggere':'Aggiungi a Da leggere');el.querySelector('.ttl small').innerHTML=meta(a,!!el.closest('#corr'));
+ for(const[k,v]of Object.entries({l:e.l,g:e.g,p:e.p,si:e.s==='si',no:e.s==='no'}))el.querySelector(`:scope>[data-do=${k}],:scope>.more>.acts>[data-do=${k}]`)?.setAttribute('aria-pressed',v);
+ const n=el.querySelector(':scope>.more>textarea');if(n&&document.activeElement!==n&&n.value!==e.n)n.value=e.n}
 function toast(m,undo){$('toast').hidden=false;$('toast').firstElementChild.textContent=m;const b=$('toast').lastElementChild;b.hidden=!undo;b.onclick=()=>{$('toast').hidden=true;undo&&undo()};clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,undo?8000:5000)}
 const sync=m=>$('sync').textContent=m;
 
@@ -222,7 +263,7 @@ async function flush(id){if(busy[id]||!pend[id]||!db)return;const p=pend[id],a=a
   if(pend[id]){clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),300)}else if(!Object.keys(pend).length)sync('Tutto salvato')}
  catch(e){busy[id]=false;const keep=pend[id]?.n;delete pend[id];if(keep!=null&&keep!==(saved[id]?.n||''))pend[id]={n:keep};patch(id);sums();sync('Non salvato');toast(e.code==='quota_exceeded'?'Spazio esaurito: elimina qualche nota.':'Modifica non salvata. Controlla la connessione e riprova.')}}
 
-function enable(v){if(ready===v)return;ready=v;for(const i of['add','bk','imp','pickall','elb'])$(i).disabled=!v;document.querySelectorAll('#list [data-do],#list textarea').forEach(e=>e.disabled=!v)}
+function enable(v){if(ready===v)return;ready=v;for(const i of['add','bk','imp','pickall','elb'])$(i).disabled=!v;document.querySelectorAll('#due [data-do],#due textarea').forEach(e=>e.disabled=!v)}
 async function connect(){const slow=setTimeout(()=>{if(!ready)sync('I tuoi dati non rispondono ancora: puoi consultare, non salvare.')},10000);
  try{db=await claude.use('db')}catch{}
  if(!db){clearTimeout(slow);sync('Salvataggio non disponibile qui: apri la pagina con il tuo account Claude.');return}
@@ -237,10 +278,17 @@ async function connect(){const slow=setTimeout(()=>{if(!ready)sync('I tuoi dati 
   if(!s.metadata.fromCache){b=true;ok()}},bad)}
 
 function conti(){const J=ord()==='j',L=shown();document.querySelectorAll('#list h3').forEach(h=>{const G=L.filter(a=>String(J?a.j:a.y)===h.dataset.k);h.querySelector('span').textContent=G.filter(a=>stato(a).l).length+' letti su '+G.length})}
-$('list').addEventListener('click',ev=>{const b=ev.target.closest('button'),el=ev.target.closest('.art');if(b?.matches('[data-go]')){S.tab='lista';remember();draw();return}if(b?.matches('[data-more]')){S.lim+=200;drawList();return}
+$('corr').addEventListener('click',ev=>{ev.stopPropagation();const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tema!=null){S.tema=d.tema;S.modo='';S.open2='';S.lim2=40;drawCorr();return}
+ if(d.modo!=null){S.modo=d.modo;S.open2='';S.lim2=40;drawCorr();return}
+ if(d.piu!=null){S.lim2+=40;drawCorr();return}
+ if(b.classList.contains('ttl')){const i=b.closest('.art').dataset.id;S.open2=S.open2===i?'':i;drawCorr();return}
+ tocco(ev)});
+$('list').addEventListener('click',ev=>{if(!ev.target.closest('#corr'))tocco(ev)});
+function tocco(ev){const b=ev.target.closest('button'),el=ev.target.closest('.art');if(b?.matches('[data-go]')){S.tab='lista';remember();draw();return}if(b?.matches('[data-more]')){S.lim+=200;drawList();return}
  if(!b||!el)return;const id=el.dataset.id,a=all().find(x=>x.id===id);if(!a)return;
- if(b.classList.contains('ttl')){const was=S.open;S.open=was===id?'':id;if(was){const w=document.querySelector(`.art[data-id="${CSS.escape(was)}"]`);w?.querySelector('.more')?.remove();w?.querySelector('.ttl').setAttribute('aria-expanded',false)}
-  if(S.open){el.insertAdjacentHTML('beforeend',more(a));b.setAttribute('aria-expanded',true);loadAbs(id)}return}
+ if(b.classList.contains('ttl')){const was=S.open;S.open=was===id?'':id;S.open2=S.tema=S.modo='';S.lim2=40;$('corr').hidden=true;$('due').append($('corr'));if(was){const w=document.querySelector(`.art[data-id="${CSS.escape(was)}"]`);w?.querySelector('.more')?.remove();w?.querySelector('.ttl').setAttribute('aria-expanded',false)}
+  if(S.open){el.insertAdjacentHTML('beforeend',more(a));b.setAttribute('aria-expanded',true);loadAbs(id)}drawCorr();return}
  const k=b.dataset.do,e=stato(a);if(!k||!ready)return;
  if(k==='l'||k==='p')change(id,{[k]:!e[k]});
  else if(k==='x'){change(id,{x:!e.x});if(e.x&&S.tab==='sel'){drawList();toast('Tolto da Da leggere.',()=>{change(id,{x:true});draw()})}}
@@ -248,16 +296,16 @@ $('list').addEventListener('click',ev=>{const b=ev.target.closest('button'),el=e
  else if(k==='si'||k==='no'){const v=e.s===k?'':k;change(id,{s:v});if(v==='no')toast('Scartato: lo ritrovi con Stato, Scartati.',()=>{change(id,{s:e.s});draw()})}
  else if(k==='edit')openForm(a);
  else if(k==='del')remove(a);
- drawGrid();conti()});
-$('list').addEventListener('input',ev=>{if(ev.target.matches('[data-note]'))change(ev.target.closest('.art').dataset.id,{n:ev.target.value},900)});
-$('list').addEventListener('focusout',ev=>{if(ev.target.matches('[data-note]')){const id=ev.target.closest('.art')?.dataset.id;if(pend[id]){clearTimeout(timers[id]);flush(id)}}});
+ drawGrid();conti()}
+$('due').addEventListener('input',ev=>{if(ev.target.matches('[data-note]'))change(ev.target.closest('.art').dataset.id,{n:ev.target.value},900)});
+$('due').addEventListener('focusout',ev=>{if(ev.target.matches('[data-note]')){const id=ev.target.closest('.art')?.dataset.id;if(pend[id]){clearTimeout(timers[id]);flush(id)}}});
 async function remove(a){const raw={t:a.t,j:a.j,y:a.y,a:a.a,doi:a.doi,sp:a.sp[0]||'',md:a.md[0]||''};
  try{await db.doc('aggiunti/'+a.id).delete();toast('Articolo eliminato.',()=>db.doc('aggiunti/'+a.id).set(raw).catch(()=>toast('Ripristino non riuscito.')))}catch{toast('Eliminazione non riuscita. Riprova.')}}
 
 $('grid').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const j=b.dataset.j,y=+b.dataset.y||0;if(S.j===j&&S.y===y){S.j='';S.y=0}else{S.j=j;S.y=y}drawGrid();drawList()});
 document.querySelector('nav').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.tab=b.dataset.tab;S.j='';S.y=0;S.open='';S.lim=200;$('grid').innerHTML='';remember();draw()});
-$('cats').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.cat=b.dataset.cat;S.j='';S.y=0;remember();draw()});
-$('pers').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;S.per=b.dataset.per;S.j='';S.y=0;remember();draw()});
+$('cats').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.catn!=null)S.catN=b.dataset.catn;else S.cat=b.dataset.cat;S.open='';S.j='';S.y=0;remember();draw()});
+$('pers').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.lot){S.lot=b.dataset.lot;S.catN=''}else S.per=b.dataset.per;S.open='';S.j='';S.y=0;remember();draw()});
 for(const k of['sp','md','rg','st'])$(k).addEventListener('change',e=>{S[k]=e.target.value;S.j='';S.y=0;drawGrid();drawList()});
 let qt;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value.trim();drawGrid();drawList()},150)});
 $('clear').onclick=()=>{Object.assign(S,{j:'',y:0,q:'',sp:'',md:'',rg:'',st:''});for(const k of['q','sp','md','rg','st'])$(k).value='';drawGrid();drawList()};
@@ -313,7 +361,7 @@ hot?.snapshot?.(()=>({S:{...S},q:$('q').value,pend:JSON.parse(JSON.stringify(pen
 async function start(d){d=d||{};if(d.S)Object.assign(S,d.S);if(d.pend)pend=d.pend;
  if(d.form){edit=d.form.edit;$('form').hidden=false;$('ftitle').textContent=edit?'Modifica articolo':'Nuovo articolo';for(const[i,v]of Object.entries(d.form.v))if($(i))$(i).value=v}
  $('q').value=S.q=d.q??S.q;$('st').value=S.st;
- try{const r=await fetch('articoli.json');if(!r.ok)throw 0;base=await r.json()}catch{$('list').innerHTML='<p class="empty">Elenco articoli non caricato. Ricarica la pagina.</p>';return}
+ try{const r=await fetch('articoli.json');if(!r.ok)throw 0;base=await r.json();for(const a of base)for(const p of a.p||[])PER[p]??='20'+p}catch{$('list').innerHTML='<p class="empty">Elenco articoli non caricato. Ricarica la pagina.</p>';return}
  opts();draw();connect();window.LOCALE?.pannello?.($('locale'),base);
  try{dl=await claude.use('downloads');if(dl)$('csv').hidden=false}catch{}}
 if(hot?.ready)hot.ready(start);else start(hot?.data);
